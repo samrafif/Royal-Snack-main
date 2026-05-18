@@ -1,9 +1,19 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 
 const CartContext = createContext();
 
 export function CartProvider({ children }) {
-  const [keranjang, setKeranjang] = useState([]);
+  const [keranjang, setKeranjang] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('royal_keranjang')) || [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('royal_keranjang', JSON.stringify(keranjang));
+  }, [keranjang]);
 
   const tambahProduk = (produk) => {
     setKeranjang(prev => {

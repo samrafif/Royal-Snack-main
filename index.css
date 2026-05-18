@@ -36,3 +36,16 @@ input, textarea, button, select {
 @media (min-width: 769px) {
   .mobile-only { display: none !important; }
 }
+
+@media (max-width: 860px) {
+  .checkout-grid,
+  .admin-main-grid,
+  .admin-stats-grid,
+  .order-history-card {
+    grid-template-columns: 1fr !important;
+  }
+
+  .order-history-card > div:last-child {
+    text-align: left !important;
+  }
+}

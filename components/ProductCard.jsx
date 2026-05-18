@@ -39,7 +39,7 @@ export default function ProductCard({ product }) {
         <p style={{ color: '#A07860', fontSize: 12, lineHeight: 1.6, margin: '0 0 12px' }}>{product.deskripsi}</p>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
           <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, fontWeight: 700, color: '#D4956A' }}>{formatHarga(product.harga)}</span>
-          <div style={{ display: 'flex', gap: 1 }}>{[1,2,3,4,5].map(s => <span key={s} style={{ fontSize: 11, color: '#F5D5BC' }}>★</span>)}</div>
+          <span style={{ fontSize: 11, color: '#A07860', fontWeight: 700 }}>Stok {product.stock ?? '-'}</span>
         </div>
         <button onClick={handleAdd} style={{
           width: '100%', padding: '10px', borderRadius: 50, border: 'none',

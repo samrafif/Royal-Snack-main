@@ -1,13 +1,43 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { productsData, kategoriList } from '../data/productsData';
 import ProductCard from '../components/ProductCard';
 import PageHeader from '../components/PageHeader';
+import { apiFetch } from '../utils/api';
 
 export default function ProductsPage() {
   const [aktif, setAktif] = useState('Semua');
   const [search, setSearch] = useState('');
+  const [products, setProducts] = useState(productsData);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const filtered = productsData.filter(p => {
+  useEffect(() => {
+    let active = true;
+
+    apiFetch('/api/products')
+      .then(data => {
+        if (!active) return;
+        setProducts(data.products || productsData);
+        setError('');
+      })
+      .catch(() => {
+        if (!active) return;
+        setProducts(productsData);
+        setError('Backend belum aktif, menampilkan produk contoh.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => { active = false; };
+  }, []);
+
+  const categories = useMemo(() => {
+    const fromProducts = [...new Set(products.map(p => p.kategori).filter(Boolean))];
+    return ['Semua', ...fromProducts.filter(k => k !== 'Semua')];
+  }, [products]);
+
+  const filtered = products.filter(p => {
     const matchKategori = aktif === 'Semua' || p.kategori === aktif;
     const matchSearch = p.nama.toLowerCase().includes(search.toLowerCase());
     return matchKategori && matchSearch;
@@ -23,7 +53,7 @@ export default function ProductsPage() {
           {/* Search & Filter */}
           <div style={{ display: 'flex', gap: 16, marginBottom: 40, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              {kategoriList.map(k => (
+              {(categories.length > 1 ? categories : kategoriList).map(k => (
                 <button key={k} onClick={() => setAktif(k)} style={{
                   padding: '8px 20px', borderRadius: 50, border: '2px solid',
                   borderColor: aktif === k ? '#D4956A' : '#DEC9B2',
@@ -46,8 +76,16 @@ export default function ProductsPage() {
             />
           </div>
 
+          {error && (
+            <div style={{ background: '#FFF3D8', border: '1px solid #E8C57D', color: '#8A6323', borderRadius: 12, padding: '12px 16px', marginBottom: 24, fontSize: 13, fontWeight: 700 }}>
+              {error}
+            </div>
+          )}
+
           {/* Grid */}
-          {filtered.length > 0 ? (
+          {loading ? (
+            <div style={{ textAlign: 'center', padding: '60px 0', color: '#A07860' }}>Memuat produk...</div>
+          ) : filtered.length > 0 ? (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 24 }}>
               {filtered.map(p => <ProductCard key={p.id} product={p} />)}
             </div>
