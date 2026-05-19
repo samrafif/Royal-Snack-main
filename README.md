@@ -6,6 +6,512 @@ Royal Snack adalah aplikasi ecommerce full-stack untuk produk camilan. Aplikasi 
 
 ---
 
+## Bahasa Indonesia
+
+### Fitur
+
+- Storefront publik dengan gaya visual Royal Snacks berwarna coklat hangat dan krem.
+- Katalog produk dimuat dari backend, dengan fallback data statis jika backend belum berjalan.
+- Keranjang belanja client-side dengan kontrol jumlah dan penyimpanan `localStorage`.
+- Checkout transfer bank tanpa ketergantungan payment gateway.
+- Pembuatan pesanan dengan validasi harga dan stok dari server.
+- Halaman detail pesanan dengan instruksi rekening transfer.
+- Upload bukti pembayaran berupa gambar atau PDF.
+- Dashboard admin untuk review pesanan dan konfirmasi pembayaran.
+- Manajemen produk admin untuk tambah, edit, nonaktifkan, stok, dan status aktif produk.
+- Riwayat pesanan pelanggan di `/orders` menggunakan ID acak pada cookie browser, tanpa login.
+- Database SQLite yang dapat dikonfigurasi melalui environment backend.
+- Dependency frontend dan backend dipisah.
+
+### Teknologi
+
+- Frontend: React 18, Vite, React Router DOM, React Icons.
+- Backend: Express, SQLite, JWT, bcryptjs, multer, CORS, dotenv.
+- Database: SQLite secara default, disimpan di `backend/data/`.
+- Styling: mayoritas inline style React ditambah helper global di `index.css`.
+
+### Struktur Proyek
+
+```text
+Royal-Snack-main/
+  App.jsx
+  index.jsx
+  index.html
+  index.css
+  package.json
+  .env.example
+  AGENTS.md
+  README.md
+  components/
+    Footer.jsx
+    Keranjang.jsx
+    Navbar.jsx
+    PageHeader.jsx
+    ProductCard.jsx
+    TombolBayar.jsx
+  context/
+    CartContext.jsx
+  data/
+    galleryData.js
+    productsData.js
+  pages/
+    AboutPage.jsx
+    CheckoutPage.jsx
+    ContactPage.jsx
+    GalleryPage.jsx
+    HomePage.jsx
+    OrdersPage.jsx
+    OrderStatusPage.jsx
+    ProductsPage.jsx
+    admin/
+      AdminDashboardPage.jsx
+      AdminLoginPage.jsx
+  public/
+    Royal.jpeg
+  utils/
+    api.js
+    clientFingerprint.js
+  backend/
+    package.json
+    .env.example
+    src/
+      server.js
+      db/
+        database.js
+        productsSeed.js
+      middleware/
+        auth.js
+      routes/
+        admin.js
+        public.js
+    data/
+      .gitkeep
+    uploads/
+      .gitkeep
+```
+
+### Kebutuhan Sistem
+
+- Node.js sudah terinstall.
+- npm sudah terinstall.
+- Terminal Windows, macOS, atau Linux.
+
+Proyek ini memiliki lockfile frontend dan backend terpisah. Proyek ini bukan npm workspace.
+
+### Instalasi
+
+Install dependency frontend:
+
+```bash
+npm install
+```
+
+Install dependency backend:
+
+```bash
+npm --prefix backend install
+```
+
+### Konfigurasi Environment
+
+Buat file `.env` frontend dari `.env.example`:
+
+```bash
+cp .env.example .env
+```
+
+Isi `.env` frontend:
+
+```env
+VITE_API_URL=http://localhost:4000
+```
+
+Buat file `.env` backend dari `backend/.env.example`:
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+Isi `backend/.env`:
+
+```env
+PORT=4000
+FRONTEND_ORIGIN=http://localhost:5173
+DATABASE_CLIENT=sqlite
+DATABASE_URL=./data/royal-snack.sqlite
+JWT_SECRET=change-this-secret
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=admin123
+BANK_NAME=Bank Royal Snack
+BANK_ACCOUNT_NUMBER=0000000000
+BANK_ACCOUNT_HOLDER=Royal Snack
+```
+
+Catatan penting untuk production:
+
+- Ubah `JWT_SECRET` sebelum deploy.
+- Ubah `ADMIN_PASSWORD` sebelum deploy.
+- Ganti detail rekening bank dengan rekening bisnis asli.
+- Jangan commit file `.env` asli.
+
+### Menjalankan Aplikasi
+
+Jalankan backend:
+
+```bash
+npm run backend:dev
+```
+
+Jalankan frontend di terminal lain:
+
+```bash
+npm run dev
+```
+
+URL default local:
+
+- Frontend: `http://localhost:5173`
+- Backend: `http://localhost:4000`
+- Login admin: `http://localhost:5173/admin/login`
+
+### Build Dan Preview
+
+Build frontend:
+
+```bash
+npm run build
+```
+
+Preview hasil build frontend:
+
+```bash
+npm run preview
+```
+
+Jalankan backend tanpa watch mode:
+
+```bash
+npm run backend:start
+```
+
+### Route Publik
+
+- `/`: halaman utama.
+- `/about`: halaman tentang bisnis.
+- `/products`: katalog produk.
+- `/gallery`: halaman galeri.
+- `/contact`: halaman kontak.
+- `/checkout`: form checkout untuk isi keranjang saat ini.
+- `/orders`: riwayat pesanan untuk cookie browser saat ini.
+- `/orders/:orderCode`: detail status pesanan, instruksi transfer, dan upload bukti pembayaran.
+
+### Route Admin
+
+- `/admin/login`: halaman login admin.
+- `/admin`: dashboard admin, manajemen pesanan, konfirmasi pembayaran, dan manajemen produk.
+
+Credential admin default dibuat dari env backend saat database pertama kali dibuat:
+
+```text
+Username: admin
+Password: admin123
+```
+
+Ubah nilai tersebut di `backend/.env` sebelum aplikasi digunakan di luar development lokal.
+
+### Alur Pelanggan
+
+1. Pelanggan membuka `/products`.
+2. Pelanggan menambahkan produk ke keranjang.
+3. Keranjang disimpan di `localStorage` browser.
+4. Pelanggan menekan tombol checkout dari panel keranjang.
+5. Pelanggan mengisi nama, nomor HP, email, alamat, dan catatan opsional.
+6. Frontend mengirim ID produk dan jumlah ke backend.
+7. Backend memvalidasi produk aktif, stok, dan harga terbaru.
+8. Backend membuat pesanan dengan status `MENUNGGU_BUKTI`.
+9. Pelanggan diarahkan ke `/orders/:orderCode`.
+10. Pelanggan melakukan transfer ke rekening bank yang dikonfigurasi.
+11. Pelanggan mengupload `bukti pembayaran`.
+12. Status pesanan berubah menjadi `MENUNGGU_KONFIRMASI`.
+13. Admin memeriksa bukti pembayaran dan mengonfirmasi pembayaran.
+
+### Alur Admin
+
+1. Admin membuka `/admin/login`.
+2. Admin login menggunakan credential dari env backend.
+3. Dashboard admin menampilkan total pesanan, jumlah menunggu bukti, jumlah perlu konfirmasi, dan omzet terkonfirmasi.
+4. Admin membuka pesanan dan memeriksa bukti pembayaran.
+5. Admin dapat mengonfirmasi pembayaran dengan mengubah status ke `DIBAYAR`.
+6. Admin dapat memperbarui status pesanan ke `DIPROSES`, `DIKIRIM`, `SELESAI`, atau `DIBATALKAN`.
+7. Admin dapat membuat, mengedit, menonaktifkan, dan mengatur stok produk.
+
+### Status Pesanan
+
+- `MENUNGGU_BUKTI`: pesanan dibuat, pelanggan belum upload bukti.
+- `MENUNGGU_KONFIRMASI`: bukti sudah diupload, menunggu review admin.
+- `DIBAYAR`: pembayaran sudah dikonfirmasi admin.
+- `DIPROSES`: pesanan sedang disiapkan.
+- `DIKIRIM`: pesanan sudah dikirim.
+- `SELESAI`: pesanan selesai.
+- `DIBATALKAN`: pesanan dibatalkan.
+
+### Riwayat Pesanan Client-Side
+
+Halaman `/orders` menampilkan pesanan yang terkait dengan browser saat ini. Fitur ini tidak memerlukan login.
+
+Cara kerjanya:
+
+- `utils/clientFingerprint.js` membaca cookie `royal_client_id`.
+- Jika cookie belum ada, frontend membuat ID acak menggunakan `crypto.randomUUID()`.
+- Cookie disimpan dengan `SameSite=Lax`, `Path=/`, dan masa aktif panjang.
+- Checkout mengirim ID acak ini sebagai `clientFingerprint`.
+- Backend menyimpannya di kolom `orders.client_fingerprint`.
+- `/api/orders?clientFingerprint=...` hanya mengembalikan pesanan yang cocok dengan ID tersebut.
+
+Privasi dan batasan:
+
+- Ini bukan device fingerprinting invasif.
+- Ini hanya ID acak di cookie browser.
+- Siapa pun yang memakai profil browser yang sama dapat melihat riwayat pesanan browser tersebut.
+- Jika cookie dihapus, asosiasi riwayat pesanan otomatis akan hilang.
+- URL detail `/orders/:orderCode` tetap dapat digunakan jika pelanggan menyimpan kode pesanan.
+
+### API Backend
+
+Base URL saat development:
+
+```text
+http://localhost:4000
+```
+
+Endpoint publik:
+
+```text
+GET    /api/health
+GET    /api/products
+GET    /api/products/:id
+GET    /api/payment-info
+POST   /api/orders
+GET    /api/orders?clientFingerprint=<client-id>
+GET    /api/orders/:orderCode
+POST   /api/orders/:orderCode/payment-proof
+```
+
+Endpoint admin:
+
+```text
+POST   /api/admin/login
+GET    /api/admin/me
+GET    /api/admin/dashboard
+GET    /api/admin/orders
+GET    /api/admin/orders/:id
+PATCH  /api/admin/orders/:id/status
+GET    /api/admin/products
+POST   /api/admin/products
+PATCH  /api/admin/products/:id
+DELETE /api/admin/products/:id
+```
+
+### Contoh Request API
+
+Cek health backend:
+
+```bash
+curl http://localhost:4000/api/health
+```
+
+List produk:
+
+```bash
+curl http://localhost:4000/api/products
+```
+
+Buat pesanan:
+
+```bash
+curl -X POST http://localhost:4000/api/orders \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customer": {
+      "name": "Nama Customer",
+      "phone": "08123456789",
+      "email": "customer@example.com",
+      "address": "Alamat customer"
+    },
+    "clientFingerprint": "browser-cookie-id",
+    "items": [
+      { "id": 2, "qty": 1 }
+    ],
+    "notes": "Catatan opsional"
+  }'
+```
+
+List riwayat pesanan untuk browser client:
+
+```bash
+curl "http://localhost:4000/api/orders?clientFingerprint=browser-cookie-id"
+```
+
+Login admin:
+
+```bash
+curl -X POST http://localhost:4000/api/admin/login \
+  -H "Content-Type: application/json" \
+  -d '{ "username": "admin", "password": "admin123" }'
+```
+
+Update status pesanan dengan JWT:
+
+```bash
+curl -X PATCH http://localhost:4000/api/admin/orders/1/status \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{ "status": "DIBAYAR" }'
+```
+
+### Database
+
+SQLite dikonfigurasi melalui `backend/.env`:
+
+```env
+DATABASE_CLIENT=sqlite
+DATABASE_URL=./data/royal-snack.sqlite
+```
+
+Backend membuat tabel secara otomatis saat startup. Backend juga melakukan seed produk awal dan admin pertama jika database masih kosong.
+
+Tabel utama:
+
+- `admins`: akun admin dengan password hash bcrypt.
+- `products`: katalog produk, URL gambar, harga, stok, dan status aktif.
+- `orders`: data pelanggan, snapshot rekening pembayaran, status, path bukti pembayaran, dan ID browser client.
+- `order_items`: snapshot produk pada setiap item pesanan.
+
+File database hasil generate diabaikan oleh git:
+
+```text
+backend/data/*.sqlite
+backend/data/*.sqlite-*
+```
+
+### Upload
+
+File bukti pembayaran diupload ke:
+
+```text
+backend/uploads/
+```
+
+Tipe file yang diterima:
+
+- JPEG
+- PNG
+- WEBP
+- PDF
+
+Ukuran maksimal file:
+
+```text
+5 MB
+```
+
+File upload disajikan oleh backend melalui:
+
+```text
+/uploads/<filename>
+```
+
+File upload diabaikan oleh git kecuali `backend/uploads/.gitkeep`.
+
+### State Frontend
+
+Keranjang dikelola oleh `context/CartContext.jsx` dan disimpan di:
+
+```text
+localStorage key: royal_keranjang
+```
+
+Cookie riwayat pesanan client:
+
+```text
+cookie: royal_client_id
+```
+
+Token auth admin disimpan di:
+
+```text
+localStorage key: royal_admin_token
+```
+
+### Catatan Styling
+
+- Aplikasi menggunakan warna coklat hangat, krem, dan karamel.
+- Sebagian besar style berada langsung di komponen React.
+- Helper responsive global berada di `index.css`.
+- `.desktop-only` dan `.mobile-only` memakai breakpoint 768px.
+- Grid tambahan collapse di bawah 860px.
+- Font dimuat di `index.html`: `Fraunces` untuk heading dan `DM Sans` untuk body text.
+
+### Verifikasi
+
+Pemeriksaan yang direkomendasikan setelah perubahan:
+
+```bash
+npm run build
+npm audit --omit=dev
+npm --prefix backend audit --omit=dev
+```
+
+Pemeriksaan manual:
+
+- Jalankan backend dan frontend.
+- Buka `/products` dan tambahkan produk ke keranjang.
+- Checkout dan buat pesanan.
+- Pastikan redirect ke `/orders/:orderCode`.
+- Upload bukti pembayaran.
+- Login sebagai admin dan konfirmasi pembayaran.
+- Buka `/orders` di browser yang sama dan pastikan pesanan muncul.
+- Buka `/orders` di profil browser lain atau setelah menghapus cookie dan pastikan pesanan tidak muncul otomatis.
+
+### Troubleshooting
+
+Backend belum berjalan:
+
+```text
+Halaman produk akan menampilkan produk fallback statis, tetapi checkout dan aksi pesanan membutuhkan backend.
+```
+
+Login admin gagal:
+
+```text
+Cek ADMIN_USERNAME dan ADMIN_PASSWORD di backend/.env. Jika database sudah dibuat, mengubah env tidak otomatis mengubah admin yang sudah diseed.
+```
+
+Database SQLite berisi data lama:
+
+```text
+Stop backend lalu hapus backend/data/royal-snack.sqlite. Backend akan membuat ulang dan melakukan seed saat start berikutnya.
+```
+
+Upload bukti pembayaran gagal:
+
+```text
+Cek tipe dan ukuran file. Hanya JPEG, PNG, WEBP, dan PDF hingga 5 MB yang diterima.
+```
+
+Riwayat pesanan kosong:
+
+```text
+Halaman /orders bergantung pada cookie royal_client_id. Jika cookie dihapus atau memakai browser/perangkat lain, pesanan sebelumnya tidak muncul otomatis.
+```
+
+Frontend tidak bisa menghubungi backend:
+
+```text
+Cek VITE_API_URL di .env dan FRONTEND_ORIGIN di backend/.env.
+```
+---
+
 ## English
 
 ### Features
@@ -512,508 +1018,3 @@ Check VITE_API_URL in .env and FRONTEND_ORIGIN in backend/.env.
 ```
 
 ---
-
-## Bahasa Indonesia
-
-### Fitur
-
-- Storefront publik dengan gaya visual Royal Snacks berwarna coklat hangat dan krem.
-- Katalog produk dimuat dari backend, dengan fallback data statis jika backend belum berjalan.
-- Keranjang belanja client-side dengan kontrol jumlah dan penyimpanan `localStorage`.
-- Checkout transfer bank tanpa ketergantungan payment gateway.
-- Pembuatan pesanan dengan validasi harga dan stok dari server.
-- Halaman detail pesanan dengan instruksi rekening transfer.
-- Upload bukti pembayaran berupa gambar atau PDF.
-- Dashboard admin untuk review pesanan dan konfirmasi pembayaran.
-- Manajemen produk admin untuk tambah, edit, nonaktifkan, stok, dan status aktif produk.
-- Riwayat pesanan pelanggan di `/orders` menggunakan ID acak pada cookie browser, tanpa login.
-- Database SQLite yang dapat dikonfigurasi melalui environment backend.
-- Dependency frontend dan backend dipisah.
-
-### Teknologi
-
-- Frontend: React 18, Vite, React Router DOM, React Icons.
-- Backend: Express, SQLite, JWT, bcryptjs, multer, CORS, dotenv.
-- Database: SQLite secara default, disimpan di `backend/data/`.
-- Styling: mayoritas inline style React ditambah helper global di `index.css`.
-
-### Struktur Proyek
-
-```text
-Royal-Snack-main/
-  App.jsx
-  index.jsx
-  index.html
-  index.css
-  package.json
-  .env.example
-  AGENTS.md
-  README.md
-  components/
-    Footer.jsx
-    Keranjang.jsx
-    Navbar.jsx
-    PageHeader.jsx
-    ProductCard.jsx
-    TombolBayar.jsx
-  context/
-    CartContext.jsx
-  data/
-    galleryData.js
-    productsData.js
-  pages/
-    AboutPage.jsx
-    CheckoutPage.jsx
-    ContactPage.jsx
-    GalleryPage.jsx
-    HomePage.jsx
-    OrdersPage.jsx
-    OrderStatusPage.jsx
-    ProductsPage.jsx
-    admin/
-      AdminDashboardPage.jsx
-      AdminLoginPage.jsx
-  public/
-    Royal.jpeg
-  utils/
-    api.js
-    clientFingerprint.js
-  backend/
-    package.json
-    .env.example
-    src/
-      server.js
-      db/
-        database.js
-        productsSeed.js
-      middleware/
-        auth.js
-      routes/
-        admin.js
-        public.js
-    data/
-      .gitkeep
-    uploads/
-      .gitkeep
-```
-
-### Kebutuhan Sistem
-
-- Node.js sudah terinstall.
-- npm sudah terinstall.
-- Terminal Windows, macOS, atau Linux.
-
-Proyek ini memiliki lockfile frontend dan backend terpisah. Proyek ini bukan npm workspace.
-
-### Instalasi
-
-Install dependency frontend:
-
-```bash
-npm install
-```
-
-Install dependency backend:
-
-```bash
-npm --prefix backend install
-```
-
-### Konfigurasi Environment
-
-Buat file `.env` frontend dari `.env.example`:
-
-```bash
-cp .env.example .env
-```
-
-Isi `.env` frontend:
-
-```env
-VITE_API_URL=http://localhost:4000
-```
-
-Buat file `.env` backend dari `backend/.env.example`:
-
-```bash
-cp backend/.env.example backend/.env
-```
-
-Isi `backend/.env`:
-
-```env
-PORT=4000
-FRONTEND_ORIGIN=http://localhost:5173
-DATABASE_CLIENT=sqlite
-DATABASE_URL=./data/royal-snack.sqlite
-JWT_SECRET=change-this-secret
-ADMIN_USERNAME=admin
-ADMIN_PASSWORD=admin123
-BANK_NAME=Bank Royal Snack
-BANK_ACCOUNT_NUMBER=0000000000
-BANK_ACCOUNT_HOLDER=Royal Snack
-```
-
-Catatan penting untuk production:
-
-- Ubah `JWT_SECRET` sebelum deploy.
-- Ubah `ADMIN_PASSWORD` sebelum deploy.
-- Ganti detail rekening bank dengan rekening bisnis asli.
-- Jangan commit file `.env` asli.
-
-### Menjalankan Aplikasi
-
-Jalankan backend:
-
-```bash
-npm run backend:dev
-```
-
-Jalankan frontend di terminal lain:
-
-```bash
-npm run dev
-```
-
-URL default local:
-
-- Frontend: `http://localhost:5173`
-- Backend: `http://localhost:4000`
-- Login admin: `http://localhost:5173/admin/login`
-
-### Build Dan Preview
-
-Build frontend:
-
-```bash
-npm run build
-```
-
-Preview hasil build frontend:
-
-```bash
-npm run preview
-```
-
-Jalankan backend tanpa watch mode:
-
-```bash
-npm run backend:start
-```
-
-### Route Publik
-
-- `/`: halaman utama.
-- `/about`: halaman tentang bisnis.
-- `/products`: katalog produk.
-- `/gallery`: halaman galeri.
-- `/contact`: halaman kontak.
-- `/checkout`: form checkout untuk isi keranjang saat ini.
-- `/orders`: riwayat pesanan untuk cookie browser saat ini.
-- `/orders/:orderCode`: detail status pesanan, instruksi transfer, dan upload bukti pembayaran.
-
-### Route Admin
-
-- `/admin/login`: halaman login admin.
-- `/admin`: dashboard admin, manajemen pesanan, konfirmasi pembayaran, dan manajemen produk.
-
-Credential admin default dibuat dari env backend saat database pertama kali dibuat:
-
-```text
-Username: admin
-Password: admin123
-```
-
-Ubah nilai tersebut di `backend/.env` sebelum aplikasi digunakan di luar development lokal.
-
-### Alur Pelanggan
-
-1. Pelanggan membuka `/products`.
-2. Pelanggan menambahkan produk ke keranjang.
-3. Keranjang disimpan di `localStorage` browser.
-4. Pelanggan menekan tombol checkout dari panel keranjang.
-5. Pelanggan mengisi nama, nomor HP, email, alamat, dan catatan opsional.
-6. Frontend mengirim ID produk dan jumlah ke backend.
-7. Backend memvalidasi produk aktif, stok, dan harga terbaru.
-8. Backend membuat pesanan dengan status `MENUNGGU_BUKTI`.
-9. Pelanggan diarahkan ke `/orders/:orderCode`.
-10. Pelanggan melakukan transfer ke rekening bank yang dikonfigurasi.
-11. Pelanggan mengupload `bukti pembayaran`.
-12. Status pesanan berubah menjadi `MENUNGGU_KONFIRMASI`.
-13. Admin memeriksa bukti pembayaran dan mengonfirmasi pembayaran.
-
-### Alur Admin
-
-1. Admin membuka `/admin/login`.
-2. Admin login menggunakan credential dari env backend.
-3. Dashboard admin menampilkan total pesanan, jumlah menunggu bukti, jumlah perlu konfirmasi, dan omzet terkonfirmasi.
-4. Admin membuka pesanan dan memeriksa bukti pembayaran.
-5. Admin dapat mengonfirmasi pembayaran dengan mengubah status ke `DIBAYAR`.
-6. Admin dapat memperbarui status pesanan ke `DIPROSES`, `DIKIRIM`, `SELESAI`, atau `DIBATALKAN`.
-7. Admin dapat membuat, mengedit, menonaktifkan, dan mengatur stok produk.
-
-### Status Pesanan
-
-- `MENUNGGU_BUKTI`: pesanan dibuat, pelanggan belum upload bukti.
-- `MENUNGGU_KONFIRMASI`: bukti sudah diupload, menunggu review admin.
-- `DIBAYAR`: pembayaran sudah dikonfirmasi admin.
-- `DIPROSES`: pesanan sedang disiapkan.
-- `DIKIRIM`: pesanan sudah dikirim.
-- `SELESAI`: pesanan selesai.
-- `DIBATALKAN`: pesanan dibatalkan.
-
-### Riwayat Pesanan Client-Side
-
-Halaman `/orders` menampilkan pesanan yang terkait dengan browser saat ini. Fitur ini tidak memerlukan login.
-
-Cara kerjanya:
-
-- `utils/clientFingerprint.js` membaca cookie `royal_client_id`.
-- Jika cookie belum ada, frontend membuat ID acak menggunakan `crypto.randomUUID()`.
-- Cookie disimpan dengan `SameSite=Lax`, `Path=/`, dan masa aktif panjang.
-- Checkout mengirim ID acak ini sebagai `clientFingerprint`.
-- Backend menyimpannya di kolom `orders.client_fingerprint`.
-- `/api/orders?clientFingerprint=...` hanya mengembalikan pesanan yang cocok dengan ID tersebut.
-
-Privasi dan batasan:
-
-- Ini bukan device fingerprinting invasif.
-- Ini hanya ID acak di cookie browser.
-- Siapa pun yang memakai profil browser yang sama dapat melihat riwayat pesanan browser tersebut.
-- Jika cookie dihapus, asosiasi riwayat pesanan otomatis akan hilang.
-- URL detail `/orders/:orderCode` tetap dapat digunakan jika pelanggan menyimpan kode pesanan.
-
-### API Backend
-
-Base URL saat development:
-
-```text
-http://localhost:4000
-```
-
-Endpoint publik:
-
-```text
-GET    /api/health
-GET    /api/products
-GET    /api/products/:id
-GET    /api/payment-info
-POST   /api/orders
-GET    /api/orders?clientFingerprint=<client-id>
-GET    /api/orders/:orderCode
-POST   /api/orders/:orderCode/payment-proof
-```
-
-Endpoint admin:
-
-```text
-POST   /api/admin/login
-GET    /api/admin/me
-GET    /api/admin/dashboard
-GET    /api/admin/orders
-GET    /api/admin/orders/:id
-PATCH  /api/admin/orders/:id/status
-GET    /api/admin/products
-POST   /api/admin/products
-PATCH  /api/admin/products/:id
-DELETE /api/admin/products/:id
-```
-
-### Contoh Request API
-
-Cek health backend:
-
-```bash
-curl http://localhost:4000/api/health
-```
-
-List produk:
-
-```bash
-curl http://localhost:4000/api/products
-```
-
-Buat pesanan:
-
-```bash
-curl -X POST http://localhost:4000/api/orders \
-  -H "Content-Type: application/json" \
-  -d '{
-    "customer": {
-      "name": "Nama Customer",
-      "phone": "08123456789",
-      "email": "customer@example.com",
-      "address": "Alamat customer"
-    },
-    "clientFingerprint": "browser-cookie-id",
-    "items": [
-      { "id": 2, "qty": 1 }
-    ],
-    "notes": "Catatan opsional"
-  }'
-```
-
-List riwayat pesanan untuk browser client:
-
-```bash
-curl "http://localhost:4000/api/orders?clientFingerprint=browser-cookie-id"
-```
-
-Login admin:
-
-```bash
-curl -X POST http://localhost:4000/api/admin/login \
-  -H "Content-Type: application/json" \
-  -d '{ "username": "admin", "password": "admin123" }'
-```
-
-Update status pesanan dengan JWT:
-
-```bash
-curl -X PATCH http://localhost:4000/api/admin/orders/1/status \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <token>" \
-  -d '{ "status": "DIBAYAR" }'
-```
-
-### Database
-
-SQLite dikonfigurasi melalui `backend/.env`:
-
-```env
-DATABASE_CLIENT=sqlite
-DATABASE_URL=./data/royal-snack.sqlite
-```
-
-Backend membuat tabel secara otomatis saat startup. Backend juga melakukan seed produk awal dan admin pertama jika database masih kosong.
-
-Tabel utama:
-
-- `admins`: akun admin dengan password hash bcrypt.
-- `products`: katalog produk, URL gambar, harga, stok, dan status aktif.
-- `orders`: data pelanggan, snapshot rekening pembayaran, status, path bukti pembayaran, dan ID browser client.
-- `order_items`: snapshot produk pada setiap item pesanan.
-
-File database hasil generate diabaikan oleh git:
-
-```text
-backend/data/*.sqlite
-backend/data/*.sqlite-*
-```
-
-### Upload
-
-File bukti pembayaran diupload ke:
-
-```text
-backend/uploads/
-```
-
-Tipe file yang diterima:
-
-- JPEG
-- PNG
-- WEBP
-- PDF
-
-Ukuran maksimal file:
-
-```text
-5 MB
-```
-
-File upload disajikan oleh backend melalui:
-
-```text
-/uploads/<filename>
-```
-
-File upload diabaikan oleh git kecuali `backend/uploads/.gitkeep`.
-
-### State Frontend
-
-Keranjang dikelola oleh `context/CartContext.jsx` dan disimpan di:
-
-```text
-localStorage key: royal_keranjang
-```
-
-Cookie riwayat pesanan client:
-
-```text
-cookie: royal_client_id
-```
-
-Token auth admin disimpan di:
-
-```text
-localStorage key: royal_admin_token
-```
-
-### Catatan Styling
-
-- Aplikasi menggunakan warna coklat hangat, krem, dan karamel.
-- Sebagian besar style berada langsung di komponen React.
-- Helper responsive global berada di `index.css`.
-- `.desktop-only` dan `.mobile-only` memakai breakpoint 768px.
-- Grid tambahan collapse di bawah 860px.
-- Font dimuat di `index.html`: `Fraunces` untuk heading dan `DM Sans` untuk body text.
-
-### Verifikasi
-
-Pemeriksaan yang direkomendasikan setelah perubahan:
-
-```bash
-npm run build
-npm audit --omit=dev
-npm --prefix backend audit --omit=dev
-```
-
-Pemeriksaan manual:
-
-- Jalankan backend dan frontend.
-- Buka `/products` dan tambahkan produk ke keranjang.
-- Checkout dan buat pesanan.
-- Pastikan redirect ke `/orders/:orderCode`.
-- Upload bukti pembayaran.
-- Login sebagai admin dan konfirmasi pembayaran.
-- Buka `/orders` di browser yang sama dan pastikan pesanan muncul.
-- Buka `/orders` di profil browser lain atau setelah menghapus cookie dan pastikan pesanan tidak muncul otomatis.
-
-### Troubleshooting
-
-Backend belum berjalan:
-
-```text
-Halaman produk akan menampilkan produk fallback statis, tetapi checkout dan aksi pesanan membutuhkan backend.
-```
-
-Login admin gagal:
-
-```text
-Cek ADMIN_USERNAME dan ADMIN_PASSWORD di backend/.env. Jika database sudah dibuat, mengubah env tidak otomatis mengubah admin yang sudah diseed.
-```
-
-Database SQLite berisi data lama:
-
-```text
-Stop backend lalu hapus backend/data/royal-snack.sqlite. Backend akan membuat ulang dan melakukan seed saat start berikutnya.
-```
-
-Upload bukti pembayaran gagal:
-
-```text
-Cek tipe dan ukuran file. Hanya JPEG, PNG, WEBP, dan PDF hingga 5 MB yang diterima.
-```
-
-Riwayat pesanan kosong:
-
-```text
-Halaman /orders bergantung pada cookie royal_client_id. Jika cookie dihapus atau memakai browser/perangkat lain, pesanan sebelumnya tidak muncul otomatis.
-```
-
-Frontend tidak bisa menghubungi backend:
-
-```text
-Cek VITE_API_URL di .env dan FRONTEND_ORIGIN di backend/.env.
-```

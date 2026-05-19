@@ -30,6 +30,15 @@ input, textarea, button, select {
 ::-webkit-scrollbar-track { background: #FAF0E8; }
 ::-webkit-scrollbar-thumb { background: #D4956A; border-radius: 4px; }
 
+.admin-kanban-board {
+  scrollbar-width: thin;
+  scrollbar-color: #D4956A #FAF0E8;
+}
+
+.admin-kanban-card:active {
+  cursor: grabbing !important;
+}
+
 @media (max-width: 768px) {
   .desktop-only { display: none !important; }
 }
@@ -41,8 +50,13 @@ input, textarea, button, select {
   .checkout-grid,
   .admin-main-grid,
   .admin-stats-grid,
+  .admin-kanban-board,
   .order-history-card {
     grid-template-columns: 1fr !important;
+  }
+
+  .admin-kanban-board {
+    overflow-x: visible !important;
   }
 
   .order-history-card > div:last-child {
